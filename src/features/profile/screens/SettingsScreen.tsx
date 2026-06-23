@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Alert, View, Text } from 'react-native';
+import { ScrollView, StyleSheet, Alert, View, Text, I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
@@ -7,6 +7,7 @@ import { SwitchToggle } from '../../../shared/components/SwitchToggle';
 import { ActionModal } from '../../../shared/components/ActionModal';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import i18n, { isRTLLanguage } from '../../../i18n/i18n';
 
 // Local component to handle toggle rows without modifying the original SettingsRow
 const SettingsToggleRow = ({ icon, label, value, onValueChange }: any) => (
@@ -35,9 +36,24 @@ export const SettingsScreen = () => {
   };
 
   // Handlers
+  // Real RTL switch: change the active i18next language (re-renders all
+  // translated strings immediately), then flip I18nManager's layout direction.
+  // RN only applies a *new* I18nManager.isRTL value to native layout after a
+  // full reload, so we tell the user a restart is needed — there is no
+  // expo-updates dependency in this project to trigger that reload in code.
   const handleToggleLanguage = (value: boolean) => {
     setIsArabic(value);
-    // TODO: In a real implementation, use I18nManager.forceRTL(value) and trigger an app reload
+    const nextLanguage = value ? 'ar' : 'en';
+    i18n.changeLanguage(nextLanguage);
+
+    const shouldBeRTL = isRTLLanguage(nextLanguage);
+    if (I18nManager.isRTL !== shouldBeRTL) {
+      I18nManager.forceRTL(shouldBeRTL);
+      Alert.alert(
+        'Restart required',
+        'Please close and reopen the app to apply the new layout direction.',
+      );
+    }
   };
 
   const handleLogout = () => {
@@ -92,6 +108,11 @@ export const SettingsScreen = () => {
         </SettingsGroup>
 
         <SettingsGroup title="Support">
+          <SettingsRow
+            icon="alert-circle-outline"
+            label="Help & Feedback"
+            onPress={() => navigation.navigate('Feedback')}
+          />
           <SettingsRow
             icon="document-text-outline"
             label="Privacy Policy"

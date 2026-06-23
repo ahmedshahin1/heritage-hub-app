@@ -1,99 +1,95 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { HomeScreen } from '../features/explore/screens/HomeScreen';
+import { ExploreScreen } from '../features/explore/screens/ExploreScreen';
 import { ChatbotScreen } from '../features/chatbot/screens/ChatbotScreen';
 import { GameHubScreen } from '../features/gamification/screens/GameHubScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useResponsive } from '../shared/utils/responsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDeviceType } from '../shared/hooks/useDeviceType';
+import { useIconSize } from '../shared/hooks/useIconSize';
+import { TAB_BAR_BASE_HEIGHT } from '../theme/layout';
+import { radius } from '../theme/radius';
+import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 
-const PlaceholderScreen = ({ name }: { name: string }) => (
-  <View style={styles.placeholderContainer}>
-    <Text style={styles.placeholderText}>{name} Screen</Text>
-  </View>
-);
-
-const MapScreen = () => <PlaceholderScreen name="Explore" />;
-
+/**
+ * Previously: `height: sHeight(60) + insets.bottom` — a single linear scale
+ * with no device-type ceiling, so the bar grew unboundedly tall on tablets
+ * and the icon size (`sWidth(size)`) scaled independently of the bar height,
+ * letting icons drift out of vertical balance. Both numbers now come from
+ * the same `theme.layout` token per device bucket, and tab bar height is
+ * exposed via `useBottomTabBarHeight()` to screens (already wired into
+ * `useSafeLayout`) so list content is guaranteed to clear it — this is the
+ * fix for "some content overlaps tab bars".
+ */
 export const BottomTabNavigator = () => {
-  const { sWidth, sHeight } = useResponsive();
   const insets = useSafeAreaInsets();
+  const { deviceType } = useDeviceType();
+  const iconSize = useIconSize();
+  const barHeight = TAB_BAR_BASE_HEIGHT[deviceType];
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#E0C385',
-        tabBarInactiveTintColor: '#8E8E93',
+        tabBarActiveTintColor: colors.primaryMuted,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           borderTopWidth: 0,
           backgroundColor: '#F4E8DA',
-          height: sHeight(60) + insets.bottom,
-          paddingBottom: insets.bottom > 0 ? insets.bottom / 2 : 0,
-          borderTopLeftRadius: sWidth(15),
-          borderTopRightRadius: sWidth(15),
+          height: barHeight + insets.bottom,
+          paddingBottom: insets.bottom > 0 ? insets.bottom / 2 : 8,
+          paddingTop: 8,
+          borderTopLeftRadius: radius.lg,
+          borderTopRightRadius: radius.lg,
         },
       }}
     >
-
       <Tab.Screen
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={sWidth(size)} color={color} />
+          tabBarIcon: ({ color }) => <Ionicons name="home" size={iconSize.lg} color={color} />,
         }}
       />
       <Tab.Screen
         name="Explore"
-        component={MapScreen}
+        component={ExploreScreen}
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="compass" size={sWidth(size)} color={color} />
+          tabBarIcon: ({ color }) => <Ionicons name="compass" size={iconSize.lg} color={color} />,
         }}
       />
       <Tab.Screen
         name="AI_Guide"
         component={ChatbotScreen}
         options={{
-          tabBarIcon: ({ size }) => (
+          tabBarIcon: () => (
             <Image
               source={require('../../assets/Home/icons/AI-icon.png')}
-              style={{ width: sWidth(size + 25), height: sWidth(size + 25) }}
+              style={{ width: iconSize.xl + 12, height: iconSize.xl + 12 }}
+              resizeMode="contain"
             />
-          )
+          ),
         }}
       />
       <Tab.Screen
         name="Game"
         component={GameHubScreen}
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="game-controller" size={sWidth(size)} color={color} />
+          tabBarIcon: ({ color }) => <Ionicons name="game-controller" size={iconSize.lg} color={color} />,
         }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={sWidth(size)} color={color} />
+          tabBarIcon: ({ color }) => <Ionicons name="person" size={iconSize.lg} color={color} />,
         }}
       />
     </Tab.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  placeholderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FAFAFA'
-  },
-  placeholderText: {
-    fontSize: 18,
-    color: '#8E8E93'
-  }
-});
-

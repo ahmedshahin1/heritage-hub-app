@@ -1,0 +1,28 @@
+{
+  "common": {
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places"
+  },
+  "search": {
+    "placeholder": "Search cities or monuments..."
+  },
+  "home": {
+    "title": "Explore Egypt",
+    "categoriesLabel": "Categories",
+    "empty": "No monuments found."
+  },
+  "explore": {
+    "title": "Discover Egypt",
+    "destinationsLabel": "Destinations",
+    "all": "All",
+    "allDestinations": "All Destinations",
+    "empty": "No destinations found."
+  },
+  "categories": {
+    "recommended": "Recommend",
+    "popular": "Popular",
+    "cities": "Cities",
+    "museums": "Museums",
+    "temples": "Temples"
+  }
+}

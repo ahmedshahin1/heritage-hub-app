@@ -1,0 +1,28 @@
+{
+  "common": {
+    "places_one": "{{count}} مكان",
+    "places_other": "{{count}} أماكن"
+  },
+  "search": {
+    "placeholder": "ابحث عن مدن أو معالم..."
+  },
+  "home": {
+    "title": "استكشف مصر",
+    "categoriesLabel": "الفئات",
+    "empty": "لا توجد معالم."
+  },
+  "explore": {
+    "title": "اكتشف مصر",
+    "destinationsLabel": "الوجهات",
+    "all": "الكل",
+    "allDestinations": "كل الوجهات",
+    "empty": "لا توجد وجهات."
+  },
+  "categories": {
+    "recommended": "موصى به",
+    "popular": "الأكثر شهرة",
+    "cities": "المدن",
+    "museums": "المتاحف",
+    "temples": "المعابد"
+  }
+}

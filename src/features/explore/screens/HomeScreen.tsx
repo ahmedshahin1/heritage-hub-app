@@ -1,107 +1,124 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Text, Image, ImageBackground } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { View, StyleSheet, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { FlashList } from '@shopify/flash-list';
-// import { useQuery } from '@tanstack/react-query';
 import { exploreService, Monument } from '../api/exploreService';
-import { SearchBar } from '../components/SearchBar';
+import { ExploreHeader } from '../components/ExploreHeader';
 import { CategoryPill } from '../components/CategoryPill';
 import { MonumentCard } from '../components/MonumentCard';
-import { HeaderMenu } from '../components/HeaderMenu';
-import { useResponsive } from '../../../shared/utils/responsive';
+import { useSafeLayout } from '../../../shared/hooks/useSafeLayout';
+import { useSpacing } from '../../../shared/hooks/useSpacing';
+import { useTypography } from '../../../shared/hooks/useTypography';
+import { useResponsiveCard } from '../../../shared/hooks/useResponsiveCard';
+import { colors } from '../../../theme/colors';
 
-
+// `id` doubles as the i18n key under `categories.*` (see src/i18n/locales) so
+// labels render in Arabic/English without touching this list.
 const CATEGORIES = [
-  { id: 'recommended', title: 'Recommend', image: require('../../../../assets/Home/icons/recommend-icon.png') },
-  { id: 'popular', title: 'Popular', image: require('../../../../assets/Home/icons/popular.png') },
-  { id: 'cities', title: 'Cities', image: require('../../../../assets/Home/icons/cities.png') },
-  { id: 'museums', title: 'Museums', image: require('../../../../assets/Home/icons/museums.png') },
-  { id: 'temples', title: 'Temples', image: require('../../../../assets/Home/icons/temples.png') },
+  { id: 'recommended', image: require('../../../../assets/Home/icons/recommend-icon.png') },
+  { id: 'popular', image: require('../../../../assets/Home/icons/popular.png') },
+  { id: 'cities', image: require('../../../../assets/Home/icons/cities.png') },
+  { id: 'museums', image: require('../../../../assets/Home/icons/museums.png') },
+  { id: 'temples', image: require('../../../../assets/Home/icons/temples.png') },
 ];
 
 export const HomeScreen = () => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('popular');
+  const [feed, setFeed] = useState<Monument[]>(() => exploreService.getFeed());
 
-  // Dynamic safe area values — avoids hardcoded spacing for notch/status bar/gesture area.
-  const insets = useSafeAreaInsets();
-
-  // Tab bar height from the navigator — used to prevent the last list card from
-  // being hidden behind the bottom tab bar on any device.
   const tabBarHeight = useBottomTabBarHeight();
-  const { sWidth, sHeight, sFont } = useResponsive();
+  const safeLayout = useSafeLayout({ tabBarHeight });
+  const spacing = useSpacing();
+  const type = useTypography();
+  const { columns, cardWidth, gap } = useResponsiveCard({ minCardWidth: 140 });
 
-  // const { data: feed = [], isLoading, isError } = useQuery({
-  //   queryKey: ['exploreFeed'],
-  //   queryFn: exploreService.getFeed,
-  // });
+  const filteredData = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return feed.filter((item) => {
+      const matchesCategory = item.category === selectedCategory;
+      const matchesQuery = !query
+        || item.title.toLowerCase().includes(query)
+        || item.location.toLowerCase().includes(query);
+      return matchesCategory && matchesQuery;
+    });
+  }, [feed, selectedCategory, searchQuery]);
 
-  const renderHeader = () => (
-    <View style={[styles.header, { marginBottom: sHeight(-70) }]}>
-      <ImageBackground
-        source={require('../../../../assets/Home/homeBackgroundHeader.png')}
-        style={[styles.background, { paddingTop: insets.top + sHeight(10), height: sHeight(300) }]}
+  const toggleFavorite = (id: string) => {
+    setFeed((prev) => prev.map((item) => (
+      item.id === id ? { ...item, isFavorite: !item.isFavorite } : item
+    )));
+  };
+
+  const selectedCategoryTitle = t(`categories.${selectedCategory}`);
+
+  const listHeader = (
+    <>
+      <ExploreHeader
+        title={t('home.title')}
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        sectionLabel={t('home.categoriesLabel')}
       >
-        <View style={[styles.logoContainer, { paddingHorizontal: sWidth(10), gap: sWidth(10) }]}>
-          <Image
-            source={require('../../../../assets/splash/splash logo.png')}
-            style={{ width: sWidth(70), height: sWidth(70) }}
+        {CATEGORIES.map((cat) => (
+          <CategoryPill
+            key={cat.id}
+            title={t(`categories.${cat.id}`)}
+            image={cat.image}
+            isSelected={selectedCategory === cat.id}
+            onPress={() => setSelectedCategory(cat.id)}
           />
-          <Text style={[styles.screenTitle, { fontSize: sFont(23), marginEnd: sWidth(80) }]}>Explore Egypt</Text>
-          <HeaderMenu />
-        </View>
-        <SearchBar value={searchQuery} onChangeText={setSearchQuery} />
+        ))}
+      </ExploreHeader>
 
-        <View style={[styles.categoryContainer, { paddingHorizontal: sWidth(15) }]}>
-          <Text style={[styles.categoriesTitle, { fontSize: sFont(20) }]}>Categories</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
-            {CATEGORIES.map((cat) => (
-              <CategoryPill
-                key={cat.id}
-                title={cat.title}
-                image={cat.image}
-                isSelected={selectedCategory === cat.id}
-                onPress={() => setSelectedCategory(cat.id)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      </ImageBackground>
-    </View>
+      <View
+        style={[
+          styles.sectionHeader,
+          { paddingHorizontal: safeLayout.horizontalPadding, marginTop: spacing.lg, marginBottom: spacing.sm },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { fontSize: type.h2.fontSize }]}>{selectedCategoryTitle}</Text>
+        <Text style={[styles.resultCount, { fontSize: type.bodySmall.fontSize }]}>
+          {t('common.places', { count: filteredData.length })}
+        </Text>
+      </View>
+    </>
   );
 
   return (
     <View style={styles.container}>
-      {renderHeader()}
-      <View style={[styles.listContainer, { paddingHorizontal: sWidth(20), marginTop: sHeight(150) }]}>
-
-        {/* {isLoading ? (
-          <Text style={styles.loadingText}>Loading...</Text>
-        ) : isError ? (
-          <Text style={styles.errorText}>Failed to load feed. Pull to refresh.</Text>
-        ) : feed.length === 0 ? (
-          <Text style={styles.emptyText}>No monuments found.</Text>
-        ) : ( */}
+      {filteredData.length === 0 ? (
+        <>
+          {listHeader}
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyText, { fontSize: type.body.fontSize }]}>{t('home.empty')}</Text>
+          </View>
+        </>
+      ) : (
         <FlashList
-          data={exploreService.getFeed()}
-          numColumns={2}
+          key={`grid-${columns}`}
+          data={filteredData}
+          numColumns={columns}
+          ListHeaderComponent={listHeader}
           renderItem={({ item }: { item: Monument }) => (
-            <View style={styles.cardContainer}>
+            <View style={{ width: cardWidth, marginStart: gap / 2, marginEnd: gap / 2 }}>
               <MonumentCard
                 monument={item}
+                width={cardWidth}
                 onPress={() => console.log('Navigate to', item.id)}
-                onFavorite={() => { item.isFavorite = !item.isFavorite }}
+                onFavorite={() => toggleFavorite(item.id)}
               />
             </View>
           )}
-          // tabBarHeight + insets.bottom ensures the last card is always fully
-          // visible above the tab bar and the device's bottom gesture area.
-          contentContainerStyle={{ paddingBottom: tabBarHeight + insets.bottom }}
+          contentContainerStyle={{
+            paddingHorizontal: safeLayout.horizontalPadding - gap / 2,
+            paddingBottom: safeLayout.contentBottomPadding,
+          }}
           showsVerticalScrollIndicator={false}
         />
-        {/* )} */}
-      </View>
+      )}
     </View>
   );
 };
@@ -109,60 +126,27 @@ export const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F2E8DD",
+    backgroundColor: colors.background,
   },
-  background: {
-    backgroundColor: '#F2E8DD',
-  },
-  logoContainer: {
+  sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    alignItems: 'center',
   },
-  header: {
-    // marginBottom is handled inline to maintain responsive ratio
-  },
-  screenTitle: {
-    marginTop: 15,
+  sectionTitle: {
     fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 20,
+    color: colors.textHeading,
   },
-  categoryContainer: {
-    marginTop: 15
+  resultCount: {
+    color: colors.textMuted,
   },
-  categoriesTitle: {
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 10,
-  },
-  categories: {
-    flexDirection: 'row',
-  },
-  listContainer: {
+  emptyState: {
     flex: 1,
-  },
-
-  cardContainer: {
-    flex: 1,
-  },
-  loadingText: {
-    textAlign: 'center',
-    marginTop: 40,
-    color: '#8E8E93',
-    fontSize: 16,
-  },
-  errorText: {
-    textAlign: 'center',
-    marginTop: 40,
-    color: '#FF3B30',
-    fontSize: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyText: {
     textAlign: 'center',
-    marginTop: 40,
-    color: '#8E8E93',
-    fontSize: 16,
-  }
+    color: colors.textMuted,
+  },
 });

@@ -12,7 +12,12 @@ import {
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useResponsive } from '../../../shared/utils/responsive';
+import { useSpacing } from '../../../shared/hooks/useSpacing';
+import { useTypography } from '../../../shared/hooks/useTypography';
+import { useIconSize } from '../../../shared/hooks/useIconSize';
+import { radius } from '../../../theme/radius';
+import { elevation } from '../../../theme/elevation';
+import { colors } from '../../../theme/colors';
 
 
 export const HeaderMenu = () => {
@@ -20,7 +25,9 @@ export const HeaderMenu = () => {
   const [isArabic, setIsArabic] = useState(false);
   const { width } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
-  const { sWidth, sHeight, sFont } = useResponsive();
+  const spacing = useSpacing();
+  const type = useTypography();
+  const iconSize = useIconSize();
   const panelWidth = width * 0.72;
   const slideAnim = useRef(new Animated.Value(panelWidth)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -58,16 +65,22 @@ export const HeaderMenu = () => {
     ]).start(() => setIsOpen(false));
   };
 
+  const menuItems = [
+    { icon: 'notifications-outline', label: 'Notifications', onPress: undefined },
+    { icon: 'settings-outline', label: 'Settings', onPress: () => navigation.navigate('Settings' as never) },
+    { icon: 'alert-circle-outline', label: 'Report an Issue', onPress: () => navigation.navigate('Feedback' as never) },
+  ];
+
   return (
     <>
       <TouchableOpacity
-        style={[styles.menuBtn, { padding: sWidth(4), gap: sHeight(5) }]}
+        style={[styles.menuBtn, { padding: spacing.xxs, gap: spacing.xxs }]}
         onPress={openMenu}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       >
-        <View style={[styles.line, { width: sWidth(22) }]} />
-        <View style={[styles.line, { width: sWidth(16) }]} />
-        <View style={[styles.line, { width: sWidth(10) }]} />
+        <View style={[styles.line, { width: iconSize.lg - 6 }]} />
+        <View style={[styles.line, { width: iconSize.md - 6 }]} />
+        <View style={[styles.line, { width: iconSize.sm - 6 }]} />
       </TouchableOpacity>
 
       <Modal
@@ -84,73 +97,70 @@ export const HeaderMenu = () => {
         <Animated.View
           style={[
             styles.panel,
+            elevation.level4,
             {
               width: panelWidth,
               transform: [{ translateX: slideAnim }],
-              paddingTop: insets.top + sHeight(16),
-              paddingHorizontal: sWidth(20)
-            }
+              paddingTop: insets.top + spacing.md,
+              paddingHorizontal: spacing.lg,
+            },
           ]}
         >
-          <View style={[styles.panelHeader, { marginBottom: sHeight(16) }]}>
-            <Text style={[styles.panelTitle, { fontSize: sFont(20) }]}>Menu</Text>
-            <TouchableOpacity onPress={closeMenu} style={[styles.closeBtn, { padding: sWidth(4) }]}>
-              <Ionicons name="close" size={sWidth(22)} color="#4A3728" />
+          <View style={[styles.panelHeader, { marginBottom: spacing.md }]}>
+            <Text style={[styles.panelTitle, { fontSize: type.h2.fontSize }]}>Menu</Text>
+            <TouchableOpacity onPress={closeMenu} style={[styles.closeBtn, { padding: spacing.xxs }]}>
+              <Ionicons name="close" size={iconSize.md} color={colors.textHeading} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.divider, { marginBottom: sHeight(12) }]} />
+          <View style={[styles.divider, { marginBottom: spacing.sm }]} />
 
-          <TouchableOpacity style={[styles.menuItem, { paddingVertical: sHeight(14) }]} activeOpacity={0.7}>
-            <View style={[styles.menuItemLeft, { gap: sWidth(14) }]}>
-              <View style={[styles.iconWrapper, { width: sWidth(36), height: sWidth(36), borderRadius: sWidth(10) }]}>
-                <Ionicons name="notifications-outline" size={sWidth(20)} color="#8B6914" />
+          {menuItems.map((item, index) => (
+            <React.Fragment key={item.label}>
+              <TouchableOpacity
+                style={[styles.menuItem, { paddingVertical: spacing.md }]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  if (!item.onPress) return;
+                  closeMenu();
+                  setTimeout(item.onPress, 260);
+                }}
+              >
+                <View style={[styles.menuItemLeft, { gap: spacing.sm }]}>
+                  <View style={[styles.iconWrapper, { width: iconSize.xl, height: iconSize.xl, borderRadius: radius.md }]}>
+                    <Ionicons name={item.icon as any} size={iconSize.md} color={colors.primary} />
+                  </View>
+                  <Text style={[styles.menuItemText, { fontSize: type.bodySmall.fontSize }]}>{item.label}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.primaryMuted} />
+              </TouchableOpacity>
+              {index < menuItems.length - 1 && (
+                <View style={[styles.itemDivider, { marginVertical: spacing.xxs, marginStart: iconSize.xl + spacing.sm }]} />
+              )}
+            </React.Fragment>
+          ))}
+
+          <View style={[styles.itemDivider, { marginVertical: spacing.xxs, marginStart: iconSize.xl + spacing.sm }]} />
+
+          <View style={[styles.menuItem, { paddingVertical: spacing.md }]}>
+            <View style={[styles.menuItemLeft, { gap: spacing.sm }]}>
+              <View style={[styles.iconWrapper, { width: iconSize.xl, height: iconSize.xl, borderRadius: radius.md }]}>
+                <Ionicons name="language-outline" size={iconSize.md} color={colors.primary} />
               </View>
-              <Text style={[styles.menuItemText, { fontSize: sFont(15) }]}>Notifications</Text>
+              <Text style={[styles.menuItemText, { fontSize: type.bodySmall.fontSize }]}>Language</Text>
             </View>
-            <Ionicons name="chevron-forward" size={sWidth(16)} color="#C5A55A" />
-          </TouchableOpacity>
-
-          <View style={[styles.itemDivider, { marginVertical: sHeight(4), marginStart: sWidth(52) }]} />
-
-          <View style={[styles.menuItem, { paddingVertical: sHeight(14) }]}>
-            <View style={[styles.menuItemLeft, { gap: sWidth(14) }]}>
-              <View style={[styles.iconWrapper, { width: sWidth(36), height: sWidth(36), borderRadius: sWidth(10) }]}>
-                <Ionicons name="language-outline" size={sWidth(20)} color="#8B6914" />
-              </View>
-              <Text style={[styles.menuItemText, { fontSize: sFont(15) }]}>Language</Text>
-            </View>
-            <View style={[styles.langToggleRow, { gap: sWidth(4) }]}>
-              <Text style={[styles.langLabel, { fontSize: sFont(13) }, !isArabic && styles.langActive]}>EN</Text>
+            <View style={[styles.langToggleRow, { gap: spacing.xxs }]}>
+              <Text style={[styles.langLabel, { fontSize: type.caption.fontSize }, !isArabic && styles.langActive]}>EN</Text>
               <Switch
                 value={isArabic}
                 onValueChange={setIsArabic}
-                thumbColor="#8B6914"
-                trackColor={{ false: '#E0C385', true: '#E0C385' }}
+                thumbColor={colors.primary}
+                trackColor={{ false: colors.primaryMuted, true: colors.primaryMuted }}
                 style={styles.switch}
               />
-              <Text style={[styles.langLabel, { fontSize: sFont(13) }, isArabic && styles.langActive]}>AR</Text>
+              <Text style={[styles.langLabel, { fontSize: type.caption.fontSize }, isArabic && styles.langActive]}>AR</Text>
             </View>
           </View>
-
-          <View style={[styles.itemDivider, { marginVertical: sHeight(4), marginStart: sWidth(52) }]} />
-
-          <TouchableOpacity
-            style={[styles.menuItem, { paddingVertical: sHeight(14) }]}
-            activeOpacity={0.7}
-            onPress={() => {
-              closeMenu();
-              setTimeout(() => navigation.navigate('Settings'), 260);
-            }}
-          >
-            <View style={[styles.menuItemLeft, { gap: sWidth(14) }]}>
-              <View style={[styles.iconWrapper, { width: sWidth(36), height: sWidth(36), borderRadius: sWidth(10) }]}>
-                <Ionicons name="settings-outline" size={sWidth(20)} color="#8B6914" />
-              </View>
-              <Text style={[styles.menuItemText, { fontSize: sFont(15) }]}>Settings</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={sWidth(16)} color="#C5A55A" />
-          </TouchableOpacity>
         </Animated.View>
       </Modal>
     </>
@@ -165,23 +175,18 @@ const styles = StyleSheet.create({
   line: {
     height: 2.5,
     borderRadius: 2,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.textOnDark,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(30, 18, 8, 0.45)',
+    backgroundColor: colors.overlay,
   },
   panel: {
     position: 'absolute',
     end: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: '#FDF6EC',
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowOffset: { width: -4, height: 0 },
-    shadowRadius: 16,
-    elevation: 12,
+    backgroundColor: colors.surfaceAlt,
   },
   panelHeader: {
     flexDirection: 'row',
@@ -190,18 +195,17 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     fontWeight: '700',
-    color: '#4A3728',
+    color: colors.textHeading,
     letterSpacing: 0.4,
   },
-  closeBtn: {
-  },
+  closeBtn: {},
   divider: {
     height: 1,
-    backgroundColor: '#E8D5B5',
+    backgroundColor: colors.divider,
   },
   itemDivider: {
     height: 1,
-    backgroundColor: '#F0E2C8',
+    backgroundColor: colors.primaryDividerSoft,
   },
   menuItem: {
     flexDirection: 'row',
@@ -213,13 +217,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconWrapper: {
-    backgroundColor: '#FFF0D6',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   menuItemText: {
     fontWeight: '600',
-    color: '#4A3728',
+    color: colors.textHeading,
   },
   langToggleRow: {
     flexDirection: 'row',
@@ -227,13 +231,12 @@ const styles = StyleSheet.create({
   },
   langLabel: {
     fontWeight: '700',
-    color: '#B8A080',
+    color: colors.primarySoftLabel,
   },
   langActive: {
-    color: '#8B6914',
+    color: colors.primary,
   },
   switch: {
     transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }],
   },
 });
-

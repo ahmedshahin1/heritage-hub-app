@@ -8,6 +8,7 @@ import { PersonaQuizScreen } from '../features/personality-quiz/screens/PersonaQ
 import { BottomTabNavigator } from './BottomTabNavigator';
 import { SettingsScreen } from '../features/profile/screens/SettingsScreen';
 import { EditProfileScreen } from '../features/profile/screens/EditProfileScreen';
+import { FeedbackScreen } from '../features/feedback/screens/FeedbackScreen';
 
 const AuthStack = createNativeStackNavigator({
   screenOptions: { headerShown: false },
@@ -31,6 +32,7 @@ const RootStack = createNativeStackNavigator({
     // so it can be navigated to from anywhere, including the HeaderMenu overlay.
     Settings: SettingsScreen,
     EditProfile: EditProfileScreen,
+    Feedback: FeedbackScreen,
   },
 });
 
